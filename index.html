@@ -3,16 +3,43 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0f766e">
-<title>Finanças 2027</title>
+<meta name="theme-color" id="themeColor" content="#0f766e">
+<title>Minhas Finanças</title>
+<script>
+(function(){try{
+  var t=localStorage.getItem('financas_theme');
+  if(t!=='dark'&&t!=='light')t=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
+  document.documentElement.dataset.theme=t;
+  if(localStorage.getItem('financas_auth')!=='1')document.documentElement.classList.add('locked');
+}catch(e){document.documentElement.dataset.theme='light';document.documentElement.classList.add('locked');}})();
+</script>
 <link rel="stylesheet" href="style.css">
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 </head>
 <body>
+<section id="loginScreen" aria-label="Tela de login">
+  <div class="card login-card">
+    <h1>💰 Minhas Finanças</h1>
+    <p class="muted">Entre para acessar o aplicativo.</p>
+    <form id="loginForm">
+      <label>Usuário<input id="loginUser" autocomplete="username" required placeholder="Usuário"></label>
+      <label>Senha<input id="loginPass" type="password" autocomplete="current-password" required placeholder="Senha"></label>
+      <p id="loginError" class="login-error" role="alert" hidden>Usuário ou senha inválidos. Tente novamente.</p>
+      <button class="btn login-btn" type="submit">Entrar</button>
+    </form>
+    <div class="row login-theme-row">
+      <button id="themeBtnLogin" class="btn ghost small" type="button">🌙 Tema escuro</button>
+    </div>
+  </div>
+</section>
 <header class="topbar">
-  <div><h1>💰 Finanças 2027</h1><p id="subtitle">Seu dinheiro, mês a mês</p></div>
-  <button id="privacyBtn" class="icon-btn" title="Ocultar valores" aria-label="Modo privacidade">👁️</button>
+  <div><h1>💰 Minhas Finanças</h1><p id="subtitle">Seu dinheiro, mês a mês</p></div>
+  <div class="top-actions">
+    <button id="themeBtn" class="icon-btn" title="Alternar tema claro/escuro" aria-label="Alternar tema claro ou escuro">🌙</button>
+    <button id="privacyBtn" class="icon-btn" title="Ocultar valores" aria-label="Modo privacidade">👁️</button>
+    <button id="logoutBtn" class="icon-btn" title="Sair" aria-label="Sair do aplicativo">🚪</button>
+  </div>
 </header>
 
 <main id="app">
@@ -32,7 +59,7 @@
     <div id="smartBanner"></div>
   </div>
 
-  <div class="row between"><h2>Dashboard 2027</h2>
+  <div class="row between"><h2>Dashboard</h2>
     <select id="dashMonth" aria-label="Mês do dashboard"></select></div>
   <div class="grid2">
     <div class="card stat"><span>Ganhos no mês</span><strong id="statIncome" class="green"></strong></div>
@@ -40,7 +67,7 @@
     <div class="card stat"><span>Saldo do mês</span><strong id="statBalance"></strong></div>
     <div class="card stat"><span>Saldo acumulado</span><strong id="statAccum"></strong></div>
   </div>
-  <div class="card"><h3>Ganhos × Gastos (2027)</h3><div id="yearChart" class="chart"></div>
+  <div class="card"><h3 id="yearChartTitle">Ganhos × Gastos</h3><div id="yearChart" class="chart"></div>
     <div class="legend"><span class="dot green-bg"></span>Ganhos <span class="dot red-bg"></span>Gastos</div></div>
   <div class="card"><h3>Maiores categorias do mês</h3><div id="topCats"></div></div>
 
@@ -71,7 +98,7 @@
         <label>Categoria<select id="txCat"></select></label>
         <label>Etiquetas<input id="txTags" placeholder="trabalho, família"></label>
       </div>
-      <label class="check"><input type="checkbox" id="txRepeat"> Repetir todo mês até dezembro/2027</label>
+      <label class="check"><input type="checkbox" id="txRepeat"> Repetir todo mês até dezembro do ano selecionado</label>
       <div class="row"><button class="btn" type="submit">Salvar</button>
       <button class="btn ghost" type="button" id="txCancel">Limpar</button></div>
     </form>
@@ -110,14 +137,15 @@
   </div>
   <div class="card"><h3>Simulador de rendimento</h3>
     <label>Taxa anual (%)<input id="simRate" type="number" step="0.1" value="10.5"></label>
-    <p class="muted">Estimativa sobre o cofrinho principal + depósitos mensais até dez/2027.</p>
+    <p class="muted">Estimativa sobre o cofrinho principal + depósitos mensais até o prazo do cofrinho.</p>
     <div id="simOut"></div>
   </div>
 </section>
 
 <!-- CONTAS -->
 <section class="page" id="page-bills">
-  <h2>Contas, cartão e orçamento</h2>
+  <div class="row between"><h2>Contas, cartão e orçamento</h2>
+    <select id="billsPeriod" aria-label="Mês das contas e do orçamento"></select></div>
   <div class="card"><h3>Contas fixas</h3>
     <form id="billForm"><div class="grid2">
       <label>Nome<input id="billName" required placeholder="Aluguel"></label>
@@ -161,6 +189,9 @@
       <button id="cancelImport" class="btn ghost">Cancelar</button></div>
     </div>
   </div>
+  <div class="card"><h3>Histórico de importações</h3>
+    <p class="muted">Desfazer uma importação remove apenas os lançamentos criados por ela.</p>
+    <div id="importsList"></div></div>
   <div class="card"><h3>Movimentações para conferir</h3><div id="suspiciousList"></div></div>
 </section>
 
