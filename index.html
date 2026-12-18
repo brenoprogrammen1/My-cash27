@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<title>Finanças 2027</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div><h1>💰 Finanças 2027</h1><p id="subtitle">Seu dinheiro, mês a mês</p></div>
+  <button id="privacyBtn" class="icon-btn" title="Ocultar valores" aria-label="Modo privacidade">👁️</button>
+</header>
+
+<main id="app">
+<!-- INÍCIO -->
+<section class="page active" id="page-home">
+  <div class="card hero">
+    <span class="label">Quanto ainda posso gastar hoje?</span>
+    <strong id="todayRemaining" class="big">R$ 0,00</strong>
+    <div class="progress"><div id="todayBar"></div></div>
+    <p id="todayInfo" class="muted"></p>
+    <p id="monthForecast" class="muted"></p>
+    <p id="streakInfo" class="pill"></p>
+  </div>
+
+  <div class="card banner">
+    <h2>✨ Seu resumo inteligente</h2>
+    <div id="smartBanner"></div>
+  </div>
+
+  <div class="row between"><h2>Dashboard 2027</h2>
+    <select id="dashMonth" aria-label="Mês do dashboard"></select></div>
+  <div class="grid2">
+    <div class="card stat"><span>Ganhos no mês</span><strong id="statIncome" class="green"></strong></div>
+    <div class="card stat"><span>Gastos no mês</span><strong id="statExpense" class="red"></strong></div>
+    <div class="card stat"><span>Saldo do mês</span><strong id="statBalance"></strong></div>
+    <div class="card stat"><span>Saldo acumulado</span><strong id="statAccum"></strong></div>
+  </div>
+  <div class="card"><h3>Ganhos × Gastos (2027)</h3><div id="yearChart" class="chart"></div>
+    <div class="legend"><span class="dot green-bg"></span>Ganhos <span class="dot red-bg"></span>Gastos</div></div>
+  <div class="card"><h3>Maiores categorias do mês</h3><div id="topCats"></div></div>
+
+  <div class="card"><h3>Metas</h3>
+    <label>Gasto máximo por dia (R$)<input id="goalDaily" type="number" min="1" step="1"></label>
+    <label>Guardar por mês (R$)<input id="goalSave" type="number" min="0" step="10"></label>
+    <div class="row"><button id="saveGoals" class="btn">Salvar metas</button>
+    <button id="notifyBtn" class="btn ghost">Ativar notificações</button></div>
+    <p id="saveGoalInfo" class="muted"></p>
+  </div>
+</section>
+
+<!-- MÊS / LANÇAMENTOS -->
+<section class="page" id="page-month">
+  <div class="row between"><h2>Lançamentos</h2><select id="txMonth"></select></div>
+  <div class="card">
+    <h3 id="txFormTitle">Novo lançamento</h3>
+    <form id="txForm">
+      <input type="hidden" id="txId">
+      <div class="seg"><label><input type="radio" name="txType" value="expense" checked> Gasto</label>
+      <label><input type="radio" name="txType" value="income"> Ganho</label></div>
+      <label>Descrição<input id="txDesc" required placeholder="Ex.: Mercado"></label>
+      <div class="grid2">
+        <label>Valor (R$)<input id="txAmount" type="number" min="0.01" step="0.01" required></label>
+        <label>Dia (opcional)<input id="txDay" type="number" min="1" max="31" placeholder="1–31"></label>
+      </div>
+      <div class="grid2">
+        <label>Categoria<select id="txCat"></select></label>
+        <label>Etiquetas<input id="txTags" placeholder="trabalho, família"></label>
+      </div>
+      <label class="check"><input type="checkbox" id="txRepeat"> Repetir todo mês até dezembro/2027</label>
+      <div class="row"><button class="btn" type="submit">Salvar</button>
+      <button class="btn ghost" type="button" id="txCancel">Limpar</button></div>
+    </form>
+  </div>
+  <div class="card">
+    <input id="search" type="search" placeholder="🔎 Buscar por nome, categoria, etiqueta ou valor">
+    <div class="grid2">
+      <select id="filterType"><option value="">Ganhos e gastos</option><option value="income">Só ganhos</option><option value="expense">Só gastos</option></select>
+      <select id="filterCat"><option value="">Todas as categorias</option></select>
+    </div>
+    <div id="txList"></div>
+  </div>
+  <div class="card"><h3>Comparativo mês × mês</h3>
+    <div class="grid2"><select id="cmpA"></select><select id="cmpB"></select></div>
+    <div id="compareOut"></div>
+  </div>
+</section>
+
+<!-- COFRINHOS -->
+<section class="page" id="page-piggy">
+  <h2>Cofrinhos 🐷</h2>
+  <div id="piggyList"></div>
+  <div class="card"><h3>Novo cofrinho</h3>
+    <form id="piggyForm">
+      <label>Nome<input id="pigName" required placeholder="Ex.: Viagem"></label>
+      <div class="grid2">
+        <label>Ícone<input id="pigIcon" maxlength="2" placeholder="✈️"></label>
+        <label>Meta (R$)<input id="pigGoal" type="number" min="1" step="0.01" required></label>
+      </div>
+      <div class="grid2">
+        <label>Guardar/mês (R$)<input id="pigMonthly" type="number" min="0" step="0.01" value="0"></label>
+        <label>Prazo<input id="pigDeadline" type="date"></label>
+      </div>
+      <button class="btn">Criar cofrinho</button>
+    </form>
+  </div>
+  <div class="card"><h3>Simulador de rendimento</h3>
+    <label>Taxa anual (%)<input id="simRate" type="number" step="0.1" value="10.5"></label>
+    <p class="muted">Estimativa sobre o cofrinho principal + depósitos mensais até dez/2027.</p>
+    <div id="simOut"></div>
+  </div>
+</section>
+
+<!-- CONTAS -->
+<section class="page" id="page-bills">
+  <h2>Contas, cartão e orçamento</h2>
+  <div class="card"><h3>Contas fixas</h3>
+    <form id="billForm"><div class="grid2">
+      <label>Nome<input id="billName" required placeholder="Aluguel"></label>
+      <label>Valor (R$)<input id="billAmount" type="number" min="0.01" step="0.01" required></label>
+      <label>Vencimento (dia)<input id="billDay" type="number" min="1" max="31" required></label>
+      <label>Categoria<select id="billCat"></select></label></div>
+      <button class="btn">Adicionar conta</button></form>
+    <div id="billList"></div>
+  </div>
+  <div class="card"><h3>Cartão de crédito</h3>
+    <form id="cardForm"><div class="grid2">
+      <label>Nome<input id="cardName" required placeholder="Cartão principal"></label>
+      <label>Limite (R$)<input id="cardLimit" type="number" min="0" step="0.01" required></label>
+      <label>Fecha (dia)<input id="cardClose" type="number" min="1" max="31" value="25"></label>
+      <label>Vence (dia)<input id="cardDue" type="number" min="1" max="31" value="5"></label></div>
+      <button class="btn">Adicionar cartão</button></form>
+    <form id="purchaseForm"><h4>Nova compra parcelada</h4><div class="grid2">
+      <label>Cartão<select id="purCard"></select></label>
+      <label>Descrição<input id="purDesc" required></label>
+      <label>Valor total (R$)<input id="purAmount" type="number" min="0.01" step="0.01" required></label>
+      <label>Parcelas<input id="purInstallments" type="number" min="1" max="48" value="1"></label>
+      <label>Mês da 1ª parcela<select id="purMonth"></select></label></div>
+      <button class="btn">Adicionar compra</button></form>
+    <label>Mês da fatura<select id="invoiceMonth"></select></label>
+    <div id="cardList"></div>
+  </div>
+  <div class="card"><h3>Orçamento por categoria (mês)</h3><div id="budgetList"></div></div>
+</section>
+
+<!-- EXTRATOS -->
+<section class="page" id="page-import">
+  <h2>Extratos bancários</h2>
+  <div class="card">
+    <p>Envie um extrato em <strong>PDF, OFX ou CSV</strong>. Você revisa tudo antes de salvar — nada é importado direto, e duplicados são ignorados.</p>
+    <label class="file-btn">📄 Escolher arquivo<input id="importFile" type="file" accept=".pdf,.ofx,.csv,.txt" hidden></label>
+    <p class="muted">PDF escaneado ou com senha não pode ser lido. Prefira o PDF gerado pelo app do banco.</p>
+    <div id="importStatus"></div>
+    <div id="reviewBox" hidden>
+      <h3>Revisar movimentações</h3><div id="reviewList"></div>
+      <div class="row"><button id="confirmImport" class="btn">Salvar selecionadas</button>
+      <button id="cancelImport" class="btn ghost">Cancelar</button></div>
+    </div>
+  </div>
+  <div class="card"><h3>Movimentações para conferir</h3><div id="suspiciousList"></div></div>
+</section>
+
+<!-- MAIS -->
+<section class="page" id="page-more">
+  <h2>Relatórios e dados</h2>
+  <div class="card"><h3>Relatório mensal</h3>
+    <select id="reportMonth"></select><div id="reportOut"></div></div>
+  <div class="card"><h3>Calendário financeiro</h3>
+    <select id="calMonth"></select><div id="calendar" class="calendar"></div>
+    <p class="muted">Quanto mais escuro, maior o gasto no dia.</p></div>
+  <div class="card"><h3>Detector de assinaturas</h3><div id="subsList"></div></div>
+  <div class="card"><h3>Exportar e backup</h3>
+    <div class="col">
+      <button id="exportXlsx" class="btn">⬇️ Baixar Excel (.xlsx)</button>
+      <button id="exportCsv" class="btn ghost">⬇️ Baixar CSV</button>
+      <button id="backupBtn" class="btn ghost">💾 Baixar backup completo</button>
+      <label class="file-btn ghost">♻️ Restaurar backup<input id="restoreFile" type="file" accept=".json" hidden></label>
+    </div>
+    <p class="muted">Os dados ficam salvos apenas neste navegador (localStorage). Faça backup com frequência.</p>
+  </div>
+</section>
+</main>
+
+<nav class="tabbar">
+  <button data-page="home" class="active">🏠<span>Início</span></button>
+  <button data-page="month">📅<span>Mês</span></button>
+  <button data-page="piggy">🐷<span>Cofrinhos</span></button>
+  <button data-page="bills">🧾<span>Contas</span></button>
+  <button data-page="import">📄<span>Extratos</span></button>
+  <button data-page="more">•••<span>Mais</span></button>
+</nav>
+<div id="toast" role="status"></div>
+<script src="app.js"></script>
+</body>
+</html>
